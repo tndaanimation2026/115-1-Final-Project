@@ -21,19 +21,20 @@ service cloud.firestore {
     // 作品的文字欄位
     function okText(d) {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 40
-        && d.note is string && d.note.size() <= 300 && d.w is int && d.h is int;
+        && d.note is string && d.note.size() <= 300 && d.w is int && d.h is int
+        && d.layout in ['page', 'wide'];
     }
 
-    // 書裡的作品：所有人可看。同學只能放自己的一件；姓名、版面、順序只有管理者能改
+    // 書裡的作品：所有人可看。同學只能放自己的一件；姓名、順序只有管理者能改
     match /works/{uid} {
       allow read: if true;
       allow delete: if isAdmin();
       allow create: if isAdmin() || (canSubmit(uid) && okText(request.resource.data)
         && request.resource.data.keys().hasOnly(['title', 'note', 'author', 'layout', 'order', 'w', 'h'])
         && request.resource.data.author == get(/databases/$(database)/documents/roster/$(uid)).data.name
-        && request.resource.data.layout == 'page' && request.resource.data.order is int);
+        && request.resource.data.order is int);
       allow update: if isAdmin() || (canSubmit(uid) && okText(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'w', 'h']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'layout', 'w', 'h']));
     }
     match /workImages/{uid} {
       allow get: if true;

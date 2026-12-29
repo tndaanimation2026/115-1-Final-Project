@@ -31,10 +31,10 @@ export const student = {
     const [me, out, pub, gate] = await Promise.all([one('roster'), one('removed'), one('works'), one('settings', 'gate')]);
     return { me, out, pub, open: !gate || gate.open !== false, image: pub || out ? await image(db, pub ? 'workImages' : 'removedImages', uid).catch(() => null) : null };
   },
-  // now 是剛讀到的狀態。更新時只改文字和尺寸；姓名、版面、順序由老師決定
+  // now 是剛讀到的狀態。姓名和順序由老師決定，同學改不到
   async submit(uid, d, img, now) {
-    const { db } = await auth('student'), b = F.writeBatch(db), text = { title: d.title, note: d.note, w: d.w, h: d.h };
-    if (now.pub) b.update(F.doc(db, 'works', uid), text); else b.set(F.doc(db, 'works', uid), { ...text, author: now.me.name, layout: 'page', order: Date.now() });
+    const { db } = await auth('student'), b = F.writeBatch(db), text = { title: d.title, note: d.note, layout: d.layout, w: d.w, h: d.h };
+    if (now.pub) b.update(F.doc(db, 'works', uid), text); else b.set(F.doc(db, 'works', uid), { ...text, author: now.me.name, order: Date.now() });
     if (img) b.set(F.doc(db, 'workImages', uid), { data: F.Bytes.fromUint8Array(new Uint8Array(await img.arrayBuffer())), type: 'image/jpeg' });
     if (now.out) { b.delete(F.doc(db, 'removed', uid)); b.delete(F.doc(db, 'removedImages', uid)); }
     await b.commit();
@@ -43,7 +43,7 @@ export const student = {
 
 /* 管理者 */
 // 老師打開後，同學如果又更新了，就不要用舊內容蓋掉
-const fresh = async (db, p) => { const s = await F.getDoc(F.doc(db, 'works', p.id)), d = s.exists() && s.data(); if (!d || ['title', 'note', 'w', 'h'].some(k => d[k] !== p.pub[k])) throw Object.assign(new Error('changed'), { code: 'changed' }); return d; };
+const fresh = async (db, p) => { const s = await F.getDoc(F.doc(db, 'works', p.id)), d = s.exists() && s.data(); if (!d || ['title', 'note', 'layout', 'w', 'h'].some(k => d[k] !== p.pub[k])) throw Object.assign(new Error('changed'), { code: 'changed' }); return d; };
 const text = k => k === 'work' ? 'works' : k;
 const move = async (db, id, from, to, data) => { const img = await F.getDoc(F.doc(db, from + 'Images', id)), b = F.writeBatch(db); if (!img.exists()) throw Object.assign(new Error('changed'), { code: 'changed' }); b.set(F.doc(db, text(to), id), data); b.set(F.doc(db, to + 'Images', id), img.data()); b.delete(F.doc(db, text(from), id)); b.delete(F.doc(db, from + 'Images', id)); await b.commit(); };
 export const admin = {
