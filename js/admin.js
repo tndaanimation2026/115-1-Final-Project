@@ -1,5 +1,5 @@
-import { ready, admin, explain, cleanName } from './store.js?v=6';
-import { preview, fontsReady } from './shared.js?v=6';
+import { ready, admin, explain, cleanName } from './store.js?v=8';
+import { preview, fontsReady } from './shared.js?v=8';
 const $ = id => document.getElementById(id), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
 let all = { open: true, people: [] }, tab = 'all', cur = null, blob = null, busy = false;
 const state = p => p.pub ? 'pub' : p.out ? 'out' : 'none';

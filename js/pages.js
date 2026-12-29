@@ -28,7 +28,7 @@ const Pages = (() => {
       const m = [w.asset, ...w.layers].map((id, i) => load({ asset: id, ctype: i ? 'image/png' : w.ctype }, redraw)); if (m[0].bad) return { bad: true }; if (m.some(x => !x.ready && !x.bad)) return {};
       art = m.filter(x => x.ready).map(x => { const c = x.video ? Art.canvas(1280, Math.round(1280 * SH / SW)) : Art.canvas(SW, SH); cover2(c.getContext('2d'), x.el, x.w, x.h); return c; });
     }
-    e = { ready: true, art, top: overlay(w, n) }; spreads.set(w.id, e); if (spreads.size > 3) spreads.delete(spreads.keys().next().value); return e;
+    e = { ready: true, art, top: overlay(w, bright(art)) }; spreads.set(w.id, e); if (spreads.size > 3) spreads.delete(spreads.keys().next().value); return e;
   }
   const DEPTH = [-.35, .4, 1.1]; // 遠、中、近各層的位移比例
   function compose(c, e, side, sx = 0, sy = 0) {
@@ -36,14 +36,19 @@ const Pages = (() => {
     c.drawImage(e.top, side === 'R' ? SW / 2 : 0, 0, SW / 2, SH, 0, 0, W, H);
   }
   function flat2(w) { const e = spread(w, 1, null), o = Art.canvas(SW, SH), c = o.getContext('2d'); if (e.ready) e.art.forEach(a => c.drawImage(a, 0, 0, SW, SH)); return o; }
-  function overlay(w, n) { // 書溝陰影、標題與介紹
-    const o = Art.canvas(SW, SH), c = o.getContext('2d'), mid = SW / 2; const g = c.createLinearGradient(mid - 120, 0, mid + 120, 0); [[0, 0], [.42, .32], [.5, .6], [.58, .32], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(8,3,3,${a})`)); c.fillStyle = g; c.fillRect(mid - 120, 0, 240, SH);
-    const v = c.createRadialGradient(mid, SH / 2, SH * .6, mid, SH / 2, SW * .62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = v; c.fillRect(0, 0, SW, SH);
-    c.save(); c.translate(SW, SH); c.scale(1.35, 1); const d = c.createRadialGradient(-300, 40, 60, -300, 40, 760); d.addColorStop(0, 'rgba(4,2,3,.92)'); d.addColorStop(.55, 'rgba(4,2,3,.7)'); d.addColorStop(1, 'rgba(4,2,3,0)'); c.fillStyle = d; c.fillRect(-SW, -SH, SW, SH); c.restore();
+  function bright(art) { // 右下角放字的地方亮不亮，決定用深色字還是淺色字
+    const c = Art.canvas(24, 12).getContext('2d', { willReadFrequently: true }); art.forEach(a => c.drawImage(a, a.width * .56, a.height * .66, a.width * .36, a.height * .28, 0, 0, 24, 12));
+    const d = c.getImageData(0, 0, 24, 12).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; return t / (d.length / 4) > 135;
+  }
+  function overlay(w, light) { // 書溝陰影、標題與介紹
+    const o = Art.canvas(SW, SH), mid = SW / 2; let c = o.getContext('2d'); const g = c.createLinearGradient(mid - 120, 0, mid + 120, 0); [[0, 0], [.42, .32], [.5, .6], [.58, .32], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(8,3,3,${a})`)); c.fillStyle = g; c.fillRect(mid - 120, 0, 240, SH);
+    const v = c.createRadialGradient(mid, SH / 2, SH * .6, mid, SH / 2, SW * .62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.15)'); c.fillStyle = v; c.fillRect(0, 0, SW, SH);
     c.strokeStyle = GOLD; c.lineWidth = 3; c.globalAlpha = .8; c.strokeRect(36, 36, SW - 72, SH - 72); Art.four(c, SW, SH, 46, .62, GOLD); c.globalAlpha = 1;
-    const x = mid + 150, max = SW - x - 150; c.textAlign = 'left'; c.shadowColor = '#000'; c.shadowBlur = 14; let tp = big ? 84 : 66, T; do { tp -= 4; c.font = S(tp); T = wrap(c, w.title, max); } while (T.length > 1 && tp > 44); T = T.slice(0, 2);
-    const bp = big ? 50 : 34, bl = Math.round(bp * 1.7); c.font = f(bp); const all = wrap(c, w.note || '', max), L = all.slice(0, 4); if (all.length > 4) L[3] = L[3].slice(0, -2) + '…'; let y = SH - 118 - L.length * bl; c.fillStyle = '#eddcb4'; L.forEach((l, i) => i === L.length - 1 ? c.fillText(l, x, y + bp + i * bl) : justify(c, l, x, y + bp + i * bl, max));
-    c.fillStyle = GOLD; c.font = f(big ? 48 : 34); c.fillText(w.author, x, y - 22); c.fillStyle = '#f6e7c1'; c.font = S(tp); T.forEach((l, i) => c.fillText(l, x, y - (big ? 104 : 80) - (T.length - 1 - i) * tp * 1.2)); return o;
+    const ink = Art.canvas(SW, SH), edge = c; c = ink.getContext('2d'); const x = mid + 150, max = SW - x - 150; c.textAlign = 'left'; let tp = big ? 84 : 66, T; do { tp -= 4; c.font = S(tp); T = wrap(c, w.title, max); } while (T.length > 1 && tp > 44); T = T.slice(0, 2);
+    const bp = big ? 50 : 34, bl = Math.round(bp * 1.7); c.font = f(bp); const all = wrap(c, w.note || '', max), L = all.slice(0, 4); if (all.length > 4) L[3] = L[3].slice(0, -2) + '…'; let y = SH - 118 - L.length * bl; c.fillStyle = light ? '#241012' : '#fff6e0'; L.forEach((l, i) => i === L.length - 1 ? c.fillText(l, x, y + bp + i * bl) : justify(c, l, x, y + bp + i * bl, max));
+    c.fillStyle = light ? '#5c3d10' : '#f0c568'; c.font = f(big ? 48 : 34); c.fillText(w.author, x, y - 22); c.fillStyle = light ? RED : '#f6e7c1'; c.font = S(tp); T.forEach((l, i) => c.fillText(l, x, y - (big ? 104 : 80) - (T.length - 1 - i) * tp * 1.2)); 
+    // 不蓋底色，只在筆畫周圍加一圈對比色
+    edge.shadowColor = light ? 'rgba(255,248,232,.95)' : 'rgba(0,0,0,.9)'; for (const b of [22, 10, 4, 4]) { edge.shadowBlur = b; edge.drawImage(ink, 0, 0); } edge.shadowColor = 'transparent'; edge.drawImage(ink, 0, 0); return o;
   }
 
   let getBlob = async () => { throw new Error('no source'); };   // 由各頁面指定圖片從哪裡來
@@ -138,16 +143,16 @@ const Pages = (() => {
     if (works[0] && works[0].demo != null) { c.font = f(30); c.fillStyle = INK; c.fillText('示範頁，作品公開後會自動換掉', W / 2, 1288); }
   }
   function endArt(c) {
-    sheet(c, true); const r = Art.rng(4); c.save(); c.beginPath(); c.fillStyle = GOLD; c.fillRect(56, 56, W - 112, H - 208); c.rect(70, 70, W - 140, H - 236); c.clip(); const w = W - 168, h = H - 210, z = (W - 140) / w; c.translate(70, 70 + H - 236 - h * z); c.scale(z, z);
+    sheet(c, true); const r = Art.rng(4); c.save(); c.beginPath(); c.rect(56, 56, W - 112, H - 112); c.clip(); const w = W - 168, h = H - 210, bw = W - 112, bh = H - 112, z = Math.max(bw / w, bh / h); c.translate(56 + (bw - w * z) / 2, 56 + bh - h * z); c.scale(z, z);
     Art.sky(c, w, h, '#120307', '#7a1a1c'); c.fillStyle = '#c8452f'; Art.dot(c, 520, 400, 190); Art.paper(c, 18, () => { for (let i = 0; i < 9; i++) Art.tree(c, i * 130, 840, 880, 24, '#350810', r); Art.hill(c, w, h, 820, 26, 1, '#350810'); });
     Art.paper(c, 22, () => { Art.hill(c, w, h, 950, 24, 3, '#0a0305'); Art.house(c, 800, 975, 2.6); Art.wolf(c, 330, 1000, 2.6, 1, '#0a0305', '#ffb53d'); }); Art.paper(c, 16, () => Art.girl(c, 560, 1090, 2.6)); for (let i = 0; i < 40; i++) Art.sprig(c, r() * w, h + 12, 50 + r() * 90, -1.57 + (r() - .5) * .8, '#040102', 5);
     c.restore();
   }
   function endText(c) {
-    sheet(c); corners(c); c.textAlign = 'center'; c.fillStyle = RED; c.font = S(84); c.fillText('故事說完了', W / 2, 350); c.fillStyle = INK; c.font = f(big ? 44 : 38); c.fillText('燈熄了，森林還在。', W / 2, 432);
+    sheet(c); corners(c); c.textAlign = 'center';
     const names = [...new Set(works.filter(w => w.demo == null).map(w => w.author))];
-    if (names.length) { c.fillStyle = GREEN; c.font = S(38); c.fillText('說故事的人', W / 2, 590); c.fillStyle = INK; let px = big ? 46 : 38, L; do { px -= 2; c.font = f(px); L = wrap(c, names.join('　'), W - 320); } while (L.length * px * 1.7 > 480 && px > 22); L.forEach((l, i) => c.fillText(l, W / 2, 670 + i * px * 1.7)); }
-    else Art.medal(c, W / 2, 830, 190, RED, PAPER); Art.flourish(c, W / 2, H - 170, .9, GREEN);
+    if (names.length) { c.fillStyle = GREEN; c.font = S(38); c.fillText('說故事的人', W / 2, 340); c.fillStyle = INK; let px = big ? 46 : 38, L; do { px -= 2; c.font = f(px); L = wrap(c, names.join('　'), W - 320); } while (L.length * px * 1.7 > 700 && px > 22); L.forEach((l, i) => c.fillText(l.trim(), W / 2, 425 + i * px * 1.7)); }
+    else Art.medal(c, W / 2, H / 2 - 30, 190, RED, PAPER); Art.flourish(c, W / 2, H - 170, .9, GREEN);
   }
   // 封面分成三層：布面顏色、金屬與粗糙度、壓凹。金箔會隨角度反光。
   function cover(back) {     // back：封底，邊框左右相反（書脊在右），中央只留標誌

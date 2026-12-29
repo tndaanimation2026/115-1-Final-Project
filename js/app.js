@@ -11,8 +11,8 @@
   const tip = matchMedia('(hover:none)').matches ? '左右滑動翻頁' : '拖曳書頁翻頁', two = n => String(n).padStart(2, '0');
   function paint(p) {
     const N = Pages.works.length, q = Math.max(0, p), w = Pages.works[q - 1], end = q === N + 1, rear = q > N + 1;
-    $('count').textContent = N; $('c-title').textContent = w ? w.title : end ? '故事說完了' : 'Little Red Riding Hood'; $('c-by').textContent = w ? w.author : end ? 'TNDA 影視動畫' : rear ? '封底' : tip;
-    $('live').textContent = w ? `第 ${q} 件，共 ${N} 件：${w.title}，${w.author}。${w.note}` : p < 0 ? '封面' : end ? '故事說完了' : rear ? '封底' : '扉頁';
+    $('count').textContent = N; $('c-title').textContent = w ? w.title : 'Little Red Riding Hood'; $('c-by').textContent = w ? w.author : end ? 'TNDA 影視動畫' : rear ? '封底' : tip;
+    $('live').textContent = w ? `第 ${q} 件，共 ${N} 件：${w.title}，${w.author}。${w.note}` : p < 0 ? '封面' : end ? '說故事的人' : rear ? '封底' : '扉頁';
     $('b-zoom').disabled = !w; $('b-prev').disabled = p < 0; $('b-next').disabled = p > N + 1;
   }
   Book.onChange = paint;
@@ -40,7 +40,7 @@
     const fixed = await fetch('works.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
     if (Array.isArray(fixed) && fixed.length) { const l = fixed.map(clean), path = Object.fromEntries(l.map(w => [w.id, w.image])); Pages.getBlob = id => fetch(path[id]).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }); return l; }
     if (!window.BOOK.firebase.apiKey) return [];
-    $('b-add').hidden = false; const store = await import('./store.js?v=6'), cache = new Map();
+    $('b-add').hidden = false; const store = await import('./store.js?v=8'), cache = new Map();
     Pages.getBlob = id => { if (!cache.has(id)) cache.set(id, store.publicImage(id).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
     return (await store.publicWorks()).map(clean);
   }
