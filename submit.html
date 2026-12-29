@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/ui.css?v=4">
 <style>
 #login{max-width:380px;margin:8vh auto 0}
 #work{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:start}
@@ -39,16 +39,16 @@
       <label>作品介紹<textarea id="note" maxlength="300"></textarea></label>
       <p class="soft" id="count"></p>
       <label>畫作圖檔<input id="file" type="file" accept="image/*"></label>
-      <p class="soft">一張 JPG 或 PNG。網頁會自動縮到適合的大小，請自己留著原檔。</p>
+      <p class="soft">一張 JPG 或 PNG，直式、橫式都可以，尺寸不限。檔案太大會自動縮小，請自己留著原檔。</p>
       <p class="err" id="err" role="alert"></p>
       <button class="btn red" id="send" type="submit">送出作品</button>
     </form>
     <div id="view"><div class="spread"><canvas id="L"></canvas><canvas id="R"></canvas></div><p class="soft">這是你的作品在書裡的樣子。介紹太長時，書頁上會以「…」收尾。</p></div>
   </div>
 </main>
-<script src="js/config.js?v=3"></script>
-<script src="js/art.js"></script>
-<script src="js/pages.js"></script>
-<script type="module" src="js/submit.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/art.js?v=4"></script>
+<script src="js/pages.js?v=4"></script>
+<script type="module" src="js/submit.js?v=4"></script>
 </body>
 </html>

@@ -1,12 +1,11 @@
-import { ready, student, explain } from './store.js?v=3';
-import { preview, fontsReady } from './shared.js';
+import { ready, student, explain } from './store.js?v=4';
+import { preview, fontsReady } from './shared.js?v=4';
 const $ = id => document.getElementById(id);
 let uid = '', data = null, image = null, fresh = null, busy = false;
 
 const LIMIT = 960000;   // 資料庫一筆最多 1 MiB，留一點空間
 async function shrink(file) {
   let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { throw new Error('這張圖打不開。請換成 JPG 或 PNG；iPhone 拍的 HEIC 照片要先轉檔。'); }
-  if (Math.max(bmp.width, bmp.height) < 800) throw new Error('這張圖太小了，長邊至少要 800 像素，請換大一點的檔案。');
   const c = document.createElement('canvas'), x = c.getContext('2d');
   for (const side of [2000, 1800, 1600, 1400, 1200]) {
     const k = Math.min(1, side / Math.max(bmp.width, bmp.height)); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);

@@ -80,7 +80,6 @@ const Pages = (() => {
     c.strokeStyle = GREEN; c.lineWidth = 3; c.strokeRect(56, 56, W - 112, H - 112); c.lineWidth = 1.5; c.strokeRect(66, 66, W - 132, H - 132); c.fillStyle = PAPER;
     Art.four(c, W, H, 66, .72, GREEN);
   }
-  const folio = (c, n) => { c.fillStyle = '#5c3d10'; c.font = L(32); c.textAlign = 'center'; c.fillText(n, W / 2, H - 82); };
   // 中文逐字斷行，英數字整個詞一起走，標點不放在行首
   function wrap(c, text, max, first = max, firstN = 0) {
     const out = []; let line = '';
@@ -99,13 +98,12 @@ const Pages = (() => {
     for (const k of ch) { c.fillText(k, x, y); x += c.measureText(k).width + gap; } if (tail) c.fillText(tail, x - gap, y);
   }
   function artPage(c, w, n, redraw) {
-    sheet(c, true); const m = load(w, redraw), bx = 70, by = 70, bw = W - 140, bh = H - 236;   // 外框與右頁的邊框同高
+    sheet(c, true); const m = load(w, redraw), by = 56, bw = W - 112, bh = H - 112;   // 不裁切、不加框，放到最大；直幅的上下緣與右頁邊框對齊，橫幅左右對齊
     if (m.ready) {
       const k = Math.min(bw / m.w, bh / m.h), iw = m.w * k, ih = m.h * k, x = (W - iw) / 2, y = by + (bh - ih) / 2;
-      c.save(); c.shadowColor = 'rgba(60,40,20,.45)'; c.shadowBlur = 22; c.shadowOffsetY = 8; c.fillStyle = GOLD; c.fillRect(x - 14, y - 14, iw + 28, ih + 28); c.restore(); c.strokeStyle = '#6d4a14'; c.lineWidth = 2; c.strokeRect(x - 14, y - 14, iw + 28, ih + 28); c.strokeRect(x - 5, y - 5, iw + 10, ih + 10);
+      c.save(); c.shadowColor = 'rgba(60,40,20,.45)'; c.shadowBlur = 22; c.shadowOffsetY = 8; c.fillStyle = INK; c.fillRect(x, y, iw, ih); c.restore();
       c.drawImage(m.el, x, y, iw, ih); m.rect = [x, y, iw, ih];
     } else { c.fillStyle = INK; c.font = f(40); c.textAlign = 'center'; c.fillText(m.bad ? '這件作品的檔案打不開' : '作品載入中…', W / 2, H / 2); }
-    folio(c, n * 2);
   }
   function textPage(c, w, n) {
     sheet(c); corners(c); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -124,7 +122,6 @@ const Pages = (() => {
       const shown = L.slice(0, max); shown.forEach((l, i) => { const x = M + (i < 2 ? cap + 28 : 0), end = i === L.length - 1, cutOff = i === max - 1 && L.length > max, by = y + px * .88 + i * lh; end || cutOff ? c.fillText(cutOff ? l.slice(0, -1) + '…' : l, x, by) : justify(c, l, x, by, W - M - x); });
     }
     if (!plain) Art.flourish(c, W / 2, H - 140, .8, GREEN);
-    folio(c, n * 2 + 1);
   }
   function endpaper(c) { // 環襯：黑底暗紅錦緞
     c.fillStyle = '#12080b'; c.fillRect(0, 0, W, H); Art.damask(c, W, H, '#3d0d17', 1.25);
