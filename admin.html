@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>管理｜115-1 Final Project</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ui.css">
+<style>
+#in{display:grid;gap:18px;justify-items:start;max-width:420px;margin:8vh auto 0}
+#desk{display:grid;gap:28px}
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 24px;margin-right:auto}
+.tabs button{min-height:44px;padding:0;border:0;border-bottom:1px solid transparent;background:none;letter-spacing:.08em}
+.tabs button[aria-pressed=true]{border-color:#d3202f}.tabs b{margin-left:8px;color:var(--gold);font-weight:400;font-variant-numeric:tabular-nums}
+#list{display:grid;border-top:1px solid var(--line)}
+.p{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1.8fr) 116px 226px;gap:16px;align-items:center;min-height:64px;padding:8px 0;border-bottom:1px solid var(--line)}
+.p .n{color:var(--gold);font-variant-numeric:tabular-nums}.p small{display:block;color:var(--gold);font-size:13px}.p div{overflow-wrap:anywhere}
+.p .row{justify-content:flex-end;flex-wrap:nowrap;gap:6px}
+.wait{color:#ff7a7a}
+#one{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+#d-one::backdrop{background:rgba(0,0,0,.88)}
+@media(max-width:860px){#one{grid-template-columns:minmax(0,1fr)}.p{grid-template-columns:32px minmax(0,1fr) auto}.p .t:empty{display:none}.p .t{grid-column:2/-1;grid-row:2}.p .row{grid-column:2/-1;padding-bottom:6px;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header><h1><svg class="logo" viewBox="60 96 201 147" role="img" aria-label="TNDA"><path/></svg>管理頁</h1><a href="./">看故事書</a><button class="btn small" id="out" type="button" hidden>登出</button></header>
+<main>
+  <div id="in" hidden><h2>管理者登入</h2><button class="btn red" id="google" type="button">用 Google 帳號登入</button><p class="err" id="i-err" role="alert"></p></div>
+  <p id="msg" role="status">讀取中…</p>
+  <div id="desk" hidden>
+    <div class="top"><div class="tabs" id="tabs" role="group" aria-label="篩選"></div>
+      <div class="row"><button class="btn small" id="gate" type="button"></button><button class="btn small" id="people" type="button">新增帳號</button><button class="btn small" id="pack" type="button">匯出展出版</button><button class="btn small" id="again" type="button">重新整理</button></div></div>
+    <p id="note" role="status" class="soft"></p>
+    <div id="list"></div>
+  </div>
+</main>
+<dialog id="d-one" aria-labelledby="o-name"><div id="one">
+  <div class="stack"><div class="spread"><canvas id="L"></canvas><canvas id="R"></canvas></div><p class="soft" id="o-info"></p></div>
+  <form id="o-form" novalidate>
+    <h2 id="o-name"></h2>
+    <label>作品名稱<input id="o-title" maxlength="40"></label>
+    <label>書上顯示的姓名<input id="o-author" maxlength="40"></label>
+    <label>作品介紹<textarea id="o-note" maxlength="300"></textarea></label>
+    <label>版面<select id="o-layout"><option value="page">左頁放畫，右頁放介紹</option><option value="wide">整張跨兩頁（會裁邊）</option></select></label>
+    <p class="err" id="o-err" role="alert"></p>
+    <button class="btn red" id="o-ok" type="submit"></button>
+    <div class="stack" id="o-back"><label>拿下的原因（可不填，同學會看到）<input id="o-why" maxlength="200" placeholder="例如：圖片太暗，請重拍"></label><button class="btn" id="o-down" type="button">從書裡拿下</button></div>
+    <div class="row"><button class="btn" id="o-close" type="button">關閉</button></div>
+  </form></div></dialog>
+<dialog id="d-new" aria-labelledby="n-h" style="width:min(560px,100vw - 24px)"><form id="n-form" novalidate>
+  <h2 id="n-h">新增帳號</h2>
+  <label>名單，一行一位：帳號,姓名<textarea id="n-list" placeholder="a01,王小明&#10;a02,陳小華" spellcheck="false"></textarea></label>
+  <p class="soft">帳號用英文或數字，2 到 30 個字。密碼會自動產生，做完可以下載整份名單。網頁裡看得到姓名，帳號不會公開。</p>
+  <p id="n-msg" role="status"></p><p class="err" id="n-err" role="alert"></p>
+  <div class="row"><button class="btn red" id="n-go" type="submit">建立帳號</button><button class="btn" id="n-csv" type="button" hidden>下載帳號密碼</button><button class="btn" id="n-close" type="button">關閉</button></div>
+</form></dialog>
+<dialog id="d-pw" aria-labelledby="w-h" style="width:min(420px,100vw - 24px)"><div class="stack"><h2 id="w-h"></h2><p>帳號　<b id="w-acct"></b></p><p>密碼　<b id="w-pw" style="font-family:ui-monospace,monospace"></b></p><p class="err" id="w-err" role="alert"></p><div class="row"><button class="btn" id="w-new" type="button">換一組新密碼</button><button class="btn" id="w-close" type="button">關閉</button></div></div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/art.js"></script>
+<script src="js/pages.js"></script>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

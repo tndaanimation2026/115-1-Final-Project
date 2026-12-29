@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ↓↓↓ 改成管理者的 Google 帳號，要和 js/config.js 裡的一樣。可以放多個，用逗號隔開 ↓↓↓
+    function adminEmails() { return ['請改成管理者的Google帳號@gmail.com']; }
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in adminEmails()
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    // 只有名單上的同學、而且在收件期間才能交件
+    function canSubmit(uid) {
+      return isOwner(uid) && exists(/databases/$(database)/documents/roster/$(uid))
+        && (!exists(/databases/$(database)/documents/settings/gate)
+            || get(/databases/$(database)/documents/settings/gate).data.open == true);
+    }
+
+    // 作品的文字欄位
+    function okText(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 40
+        && d.note is string && d.note.size() <= 300 && d.w is int && d.h is int;
+    }
+
+    // 書裡的作品：所有人可看。同學只能放自己的一件；姓名、版面、順序只有管理者能改
+    match /works/{uid} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create: if isAdmin() || (canSubmit(uid) && okText(request.resource.data)
+        && request.resource.data.keys().hasOnly(['title', 'note', 'author', 'layout', 'order', 'w', 'h'])
+        && request.resource.data.author == get(/databases/$(database)/documents/roster/$(uid)).data.name
+        && request.resource.data.layout == 'page' && request.resource.data.order is int);
+      allow update: if isAdmin() || (canSubmit(uid) && okText(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'w', 'h']));
+    }
+    match /workImages/{uid} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin() || (canSubmit(uid)
+        && request.resource.data.keys().hasOnly(['data', 'type'])
+        && request.resource.data.data is bytes && request.resource.data.data.size() < 1000000
+        && request.resource.data.type == 'image/jpeg');
+    }
+
+    // 名單與初始密碼
+    match /roster/{uid} { allow get: if isOwner(uid) || isAdmin(); allow list, write: if isAdmin(); }
+    match /secrets/{uid} { allow read, write: if isAdmin(); }
+    match /settings/gate { allow get: if request.auth != null; allow write: if isAdmin(); }
+
+    // 被拿下的作品：只有本人和管理者看得到。同學重新送出時會一併清掉
+    match /removed/{uid} { allow get: if isOwner(uid) || isAdmin(); allow list, create, update: if isAdmin(); allow delete: if isAdmin() || canSubmit(uid); }
+    match /removedImages/{uid} { allow get: if isOwner(uid) || isAdmin(); allow list, create, update: if isAdmin(); allow delete: if isAdmin() || canSubmit(uid); }
+  }
+}
