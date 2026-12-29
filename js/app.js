@@ -33,14 +33,14 @@
     if (w.demo != null) { if (Pages.isWide(w)) return box.replaceChildren(Pages.flat(w)); const m = Art.canvas(1040, 1200); m.getContext('2d').drawImage(Pages.load(w).el, 0, 0); return box.replaceChildren(m); }
     try { const u = URL.createObjectURL(await Pages.getBlob(w.asset)), m = new Image(); m.src = shown = u; m.alt = w.title + '，' + w.author; box.replaceChildren(m); } catch (e) { box.textContent = '圖片暫時打不開，請檢查網路後再試。'; }
   };
-  $('d-view').onclose = () => { $('v-art').replaceChildren(); URL.revokeObjectURL(shown); }; $('v-close').onclick = () => $('d-view').close();
+  $('d-view').onclose = () => { $('v-art').replaceChildren(); URL.revokeObjectURL(shown); }; $('v-close').onclick = () => $('d-view').close(); $('d-view').onclick = e => { if (e.target.id === 'd-view') e.target.close(); };
 
   /* 作品來源：works.json 有內容就用它（展出版，不需要資料庫）；沒有就讀 Firebase；都沒有就顯示示範頁 */
   async function source() {
     const fixed = await fetch('works.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
     if (Array.isArray(fixed) && fixed.length) { const l = fixed.map(clean), path = Object.fromEntries(l.map(w => [w.id, w.image])); Pages.getBlob = id => fetch(path[id]).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }); return l; }
     if (!window.BOOK.firebase.apiKey) return [];
-    $('b-add').hidden = false; const store = await import('./store.js?v=8'), cache = new Map();
+    $('b-add').hidden = false; const store = await import('./store.js?v=9'), cache = new Map();
     Pages.getBlob = id => { if (!cache.has(id)) cache.set(id, store.publicImage(id).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
     return (await store.publicWorks()).map(clean);
   }

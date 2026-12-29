@@ -1,5 +1,5 @@
-import { ready, student, explain } from './store.js?v=8';
-import { preview, fontsReady } from './shared.js?v=8';
+import { ready, student, explain } from './store.js?v=9';
+import { preview, fontsReady } from './shared.js?v=9';
 const $ = id => document.getElementById(id);
 let uid = '', data = null, image = null, fresh = null, busy = false;
 

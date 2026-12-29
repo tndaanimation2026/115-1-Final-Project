@@ -104,6 +104,8 @@ dialog h2{margin:0;font:400 20px/1.35 var(--display);letter-spacing:.04em;overfl
 #v-by{font-size:12px;letter-spacing:.14em;color:var(--muted)}
 #v-note{font-weight:300;font-size:15px;line-height:1.9;color:rgba(255,255,255,.88)}
 #v-close{margin-top:12px;align-self:flex-start}
+#v-esc{margin:0;font-size:12px;letter-spacing:.08em;color:#cda55a}
+@media(hover:none){#v-esc{display:none}}
 @media(max-width:820px){#d-view[open]{flex-direction:column;gap:18px;padding:16px}#v-art>*{max-width:100%;max-height:58dvh}#v-info{flex:0 1 auto;width:100%}}
 #d-list{width:min(520px,100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:4px;padding:26px}
 #d-list ol{list-style:none;margin:12px 0 20px;padding:0}
@@ -120,14 +122,15 @@ dialog h2{margin:0;font:400 20px/1.35 var(--display);letter-spacing:.04em;overfl
   <div id="v-info">
     <h2 id="v-title"></h2><p id="v-by"></p><p id="v-note"></p>
     <button class="btn" id="v-close" type="button">關閉</button>
+    <p id="v-esc">按 ESC 可以退出</p>
   </div>
 </dialog>
 <dialog id="d-list" aria-labelledby="l-h"><h2 id="l-h">目錄</h2><ol id="l-items"></ol><button class="btn" id="l-close" type="button">關閉</button></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/art.js?v=8"></script>
-<script src="js/config.js?v=8"></script>
-<script src="js/pages.js?v=8"></script>
-<script src="js/book.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/art.js?v=9"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/pages.js?v=9"></script>
+<script src="js/book.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>
