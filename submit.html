@@ -24,11 +24,11 @@
 <main>
   <form id="login" hidden novalidate>
     <h2>登入交件</h2>
-    <label>帳號<input id="acct" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label>密碼<input id="pw" type="password" autocomplete="current-password"></label>
+    <label>姓名<input id="acct" autocomplete="name" spellcheck="false"></label>
+    <label>電話後四碼<input id="pw" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
     <p class="err" id="l-err" role="alert"></p>
     <button class="btn red" type="submit">登入</button>
-    <p class="soft">帳號密碼由老師發給你。忘記了請找老師，不用重新註冊。</p>
+    <p class="soft">用你交給老師的姓名和電話登入。登入不了請找老師確認。</p>
   </form>
   <p id="msg" role="status">讀取中…</p>
   <div id="work" hidden>
@@ -46,9 +46,9 @@
     <div id="view"><div class="spread"><canvas id="L"></canvas><canvas id="R"></canvas></div><p class="soft">這是你的作品在書裡的樣子。介紹太長時，書頁上會以「…」收尾。</p></div>
   </div>
 </main>
-<script src="js/config.js?v=2"></script>
+<script src="js/config.js?v=3"></script>
 <script src="js/art.js"></script>
 <script src="js/pages.js"></script>
-<script type="module" src="js/submit.js"></script>
+<script type="module" src="js/submit.js?v=3"></script>
 </body>
 </html>

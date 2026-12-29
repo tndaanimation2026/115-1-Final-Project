@@ -9,7 +9,11 @@ async function use(name) {
   return apps[name] || (apps[name] = (() => { const app = A.initializeApp(cfg.firebase, name); return { app, db: F.getFirestore(app) }; })());
 }
 async function auth(name) { const a = await use(name); if (!U) U = await import(CDN + 'firebase-auth.js'); if (!a.auth) { a.auth = U.getAuth(a.app); await U.setPersistence(a.auth, U.browserSessionPersistence); } return a; }
-const email = acct => acct.trim().toLowerCase() + '@' + cfg.accountDomain;
+// 同學用姓名登入。Firebase 的帳號只能是英文 Email，所以把姓名換算成固定的一串英數字；密碼至少要 6 碼，所以電話後四碼前面補固定字
+export const cleanName = n => n.normalize('NFKC').replace(/\s+/g, '');
+const email = async name => 's' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cleanName(name).toLowerCase()))), b => b.toString(16).padStart(2, '0')).join('').slice(0, 40) + '@' + cfg.accountDomain;
+const secret = pw => /^\d{4}$/.test(pw) ? 'tnda-' + pw : pw;
+const emailOf = p => p.acct ? p.acct + '@' + cfg.accountDomain : email(p.name);   // acct 是最早測試時建的帳號
 const blobOf = d => new Blob([d.data.toUint8Array()], { type: d.type });
 const image = async (db, col, id) => { const s = await F.getDoc(F.doc(db, col, id)); if (!s.exists()) throw new Error('no image'); return blobOf(s.data()); };
 
@@ -20,7 +24,7 @@ export async function publicImage(id) { const { db } = await use('book'); return
 /* 同學 */
 export const student = {
   async watch(fn) { const a = await auth('student'); U.onAuthStateChanged(a.auth, fn); },
-  async login(acct, pw) { const a = await auth('student'); return (await U.signInWithEmailAndPassword(a.auth, email(acct), pw)).user; },
+  async login(name, pw) { const a = await auth('student'); return (await U.signInWithEmailAndPassword(a.auth, await email(name), secret(pw))).user; },
   async logout() { await U.signOut((await auth('student')).auth); },
   async load(uid) {
     const { db } = await auth('student'), one = async (c, i = uid) => { const s = await F.getDoc(F.doc(db, c, i)); return s.exists() ? s.data() : null; };
@@ -38,7 +42,6 @@ export const student = {
 };
 
 /* 管理者 */
-const newPassword = () => { const c = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(8)); return Array.from(r, n => c[n % c.length]).join(''); };
 // 老師打開後，同學如果又更新了，就不要用舊內容蓋掉
 const fresh = async (db, p) => { const s = await F.getDoc(F.doc(db, 'works', p.id)), d = s.exists() && s.data(); if (!d || ['title', 'note', 'w', 'h'].some(k => d[k] !== p.pub[k])) throw Object.assign(new Error('changed'), { code: 'changed' }); return d; };
 const text = k => k === 'work' ? 'works' : k;
@@ -55,16 +58,19 @@ export const admin = {
   async image(id, pub) { return image((await auth('admin')).db, pub ? 'workImages' : 'removedImages', id); },
   async gate(open) { const { db } = await auth('admin'); await F.setDoc(F.doc(db, 'settings', 'gate'), { open }); },
   // 用另一個連線建立帳號，才不會把管理者自己登出
-  async create(acct, name) {
-    const { db } = await auth('admin'), m = await auth('maker'), pw = newPassword(), { user } = await U.createUserWithEmailAndPassword(m.auth, email(acct), pw);
-    try { const b = F.writeBatch(db); b.set(F.doc(db, 'roster', user.uid), { acct: acct.trim().toLowerCase(), name }); b.set(F.doc(db, 'secrets', user.uid), { pw }); await b.commit(); }
+  async create(name, pw) {
+    const { db } = await auth('admin'), m = await auth('maker'), { user } = await U.createUserWithEmailAndPassword(m.auth, await email(name), secret(pw));
+    try { const b = F.writeBatch(db); b.set(F.doc(db, 'roster', user.uid), { name }); b.set(F.doc(db, 'secrets', user.uid), { pw }); await b.commit(); }
     catch (e) { await U.deleteUser(user).catch(() => { }); throw e; } finally { await U.signOut(m.auth).catch(() => { }); }
-    return pw;
   },
   async password(id) { const { db } = await auth('admin'), s = await F.getDoc(F.doc(db, 'secrets', id)); return s.exists() ? s.data().pw : ''; },
-  async resetPassword(p) {
-    const { db } = await auth('admin'), m = await auth('maker'), old = await this.password(p.id), pw = newPassword(), { user } = await U.signInWithEmailAndPassword(m.auth, email(p.acct), old);
-    await U.updatePassword(user, pw); await F.setDoc(F.doc(db, 'secrets', p.id), { pw }); await U.signOut(m.auth); return pw;
+  async setPassword(p, pw) {
+    const { db } = await auth('admin'), m = await auth('maker'), { user } = await U.signInWithEmailAndPassword(m.auth, await emailOf(p), secret(await this.password(p.id)));
+    try { await U.updatePassword(user, secret(pw)); await F.setDoc(F.doc(db, 'secrets', p.id), { pw }); } finally { await U.signOut(m.auth).catch(() => { }); }
+  },
+  async remove(p) { // 連同作品一起刪除，不能復原
+    const { db } = await auth('admin'), m = await auth('maker'), { user } = await U.signInWithEmailAndPassword(m.auth, await emailOf(p), secret(await this.password(p.id)));
+    await U.deleteUser(user); const b = F.writeBatch(db); for (const c of ['works', 'workImages', 'removed', 'removedImages', 'roster', 'secrets']) b.delete(F.doc(db, c, p.id)); await b.commit();
   },
   async edit(p, d) { const { db } = await auth('admin'); await fresh(db, p); await F.updateDoc(F.doc(db, 'works', p.id), { title: d.title, note: d.note, author: d.author, layout: d.layout }); },
   async takeDown(p, feedback) { const { db } = await auth('admin'), { title, note, author, layout, w, h } = await fresh(db, p); await move(db, p.id, 'work', 'removed', { title, note, author, layout, w, h, feedback }); },
@@ -72,4 +78,4 @@ export const admin = {
   async reorder(list) { const { db } = await auth('admin'), b = F.writeBatch(db); list.forEach((p, i) => b.update(F.doc(db, 'works', p.id), { order: i + 1 })); await b.commit(); }
 };
 
-export const explain = e => ({ 'auth/invalid-credential': '帳號或密碼不對。', 'auth/user-not-found': '帳號或密碼不對。', 'auth/wrong-password': '帳號或密碼不對。', 'auth/invalid-email': '帳號格式不對。', 'auth/too-many-requests': '嘗試太多次，請過幾分鐘再試。', 'auth/network-request-failed': '網路連不上，請檢查連線後再試。', 'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗後再試。', 'auth/popup-closed-by-user': '登入視窗已關閉，請再按一次登入。', 'auth/unauthorized-domain': '這個網址還沒加進 Firebase 的「授權網域」，請看設定說明第 6 步。', 'auth/operation-not-allowed': 'Firebase 還沒開啟這種登入方式，請看設定說明第 3 步。', 'auth/email-already-in-use': '這個帳號已經存在。', 'permission-denied': '沒有權限。可能是收件已截止，或安全規則還沒設定。', 'resource-exhausted': '今天的免費額度用完了，明天會恢復。', changed: '這件作品剛剛有更新，請重新整理後再試一次。', 'not-found': '這件作品剛剛有更新，請重新整理後再試一次。' })[e && e.code] || '沒有成功，請檢查網路後再試一次。';
+export const explain = e => ({ 'auth/invalid-credential': '姓名或電話後四碼不對。', 'auth/user-not-found': '姓名或電話後四碼不對。', 'auth/wrong-password': '姓名或電話後四碼不對。', 'auth/too-many-requests': '嘗試太多次，請過幾分鐘再試。', 'auth/network-request-failed': '網路連不上，請檢查連線後再試。', 'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗後再試。', 'auth/popup-closed-by-user': '登入視窗已關閉，請再按一次登入。', 'auth/unauthorized-domain': '這個網址還沒加進 Firebase 的「授權網域」，請看設定說明第 6 步。', 'auth/operation-not-allowed': 'Firebase 還沒開啟這種登入方式，請看設定說明第 3 步。', 'auth/email-already-in-use': '這個姓名已經有帳號了。', 'permission-denied': '沒有權限。可能是收件已截止，或安全規則還沒設定。', 'resource-exhausted': '今天的免費額度用完了，明天會恢復。', changed: '這件作品剛剛有更新，請重新整理後再試一次。', 'not-found': '這件作品剛剛有更新，請重新整理後再試一次。' })[e && e.code] || '沒有成功，請檢查網路後再試一次。';

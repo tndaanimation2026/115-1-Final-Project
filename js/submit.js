@@ -1,4 +1,4 @@
-import { ready, student, explain } from './store.js';
+import { ready, student, explain } from './store.js?v=3';
 import { preview, fontsReady } from './shared.js';
 const $ = id => document.getElementById(id);
 let uid = '', data = null, image = null, fresh = null, busy = false;
@@ -35,7 +35,7 @@ async function enter(user) {
   image = data.image; fresh = null; const d = data.pub || data.out || {}; $('hello').textContent = data.me.name + '，你好'; $('title').value = d.title || ''; $('note').value = d.note || ''; $('file').value = '';
   $('msg').hidden = true; $('work').hidden = false; status(); paint();
 }
-$('login').onsubmit = async e => { e.preventDefault(); if (busy) return; const a = $('acct').value.trim(), p = $('pw').value; if (!a || !p) { $('l-err').textContent = '請輸入帳號和密碼。'; return; } busy = true; $('l-err').textContent = ''; try { await student.login(a, p); $('pw').value = ''; } catch (x) { $('l-err').textContent = explain(x); } busy = false; };
+$('login').onsubmit = async e => { e.preventDefault(); if (busy) return; const a = $('acct').value.trim(), p = $('pw').value; if (!a || !/^\d{4}$/.test(p)) { $('l-err').textContent = '請輸入姓名和電話後四碼（4 個數字）。'; return; } busy = true; $('l-err').textContent = ''; try { await student.login(a, p); $('pw').value = ''; } catch (x) { $('l-err').textContent = explain(x); } busy = false; };
 $('out').onclick = () => student.logout();
 $('title').oninput = $('note').oninput = paint;
 $('file').onchange = async () => {

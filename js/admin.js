@@ -1,7 +1,7 @@
-import { ready, admin, explain } from './store.js';
+import { ready, admin, explain, cleanName } from './store.js?v=3';
 import { preview, fontsReady } from './shared.js';
 const $ = id => document.getElementById(id), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
-let all = { open: true, people: [] }, tab = 'all', cur = null, blob = null, made = [], busy = false;
+let all = { open: true, people: [] }, tab = 'all', cur = null, blob = null, busy = false;
 const state = p => p.pub ? 'pub' : p.out ? 'out' : 'none';
 const NAME = { pub: '在書裡', out: '已拿下', none: '還沒交' }, book = () => all.people.filter(p => p.pub).sort((a, b) => a.pub.order - b.pub.order);
 const say = t => { $('note').textContent = t; };
@@ -9,14 +9,14 @@ async function act(b, fn, err) { if (busy) return; busy = true; const l = b.text
 
 async function load() { all = await admin.all(); draw(); }
 function draw() {
-  const order = book(), people = [...order, ...all.people.filter(p => !p.pub).sort((a, b) => a.acct < b.acct ? -1 : 1)], n = k => k === 'all' ? people.length : people.filter(p => state(p) === k).length;
+  const order = book(), people = [...order, ...all.people.filter(p => !p.pub).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))], n = k => k === 'all' ? people.length : people.filter(p => state(p) === k).length;
   $('tabs').replaceChildren(...[['all', '全部'], ['pub', '在書裡'], ['none', '還沒交'], ['out', '已拿下']].map(([k, t]) => { const b = el('button', t); b.type = 'button'; b.append(el('b', n(k))); b.setAttribute('aria-pressed', tab === k); b.onclick = () => { tab = k; draw(); }; return b; }));
   $('gate').textContent = all.open ? '截止收件' : '重新開放收件'; const list = people.filter(p => tab === 'all' || state(p) === tab);
   $('list').replaceChildren(...list.map(p => {
     const d = p.pub || p.out || {}, i = order.indexOf(p), r = el('div', null, 'p'), who = el('div', p.name), s = el('div', NAME[state(p)], state(p) === 'out' ? 'wait' : ''), acts = el('div', null, 'row'), btn = (t, label, fn, off) => { const b = el('button', t, 'btn small'); b.type = 'button'; b.setAttribute('aria-label', label); b.disabled = !!off; b.onclick = () => fn(b); acts.append(b); };
-    who.append(el('small', p.acct));
+    
     if (i >= 0) { btn('↑', p.name + ' 往前移', b => move(b, i, -1), i === 0); btn('↓', p.name + ' 往後移', b => move(b, i, 1), i === order.length - 1); }
-    if (p.pub || p.out) btn('查看', '打開 ' + p.name + ' 的作品', () => open(p)); btn('密碼', p.name + ' 的帳號密碼', () => password(p));
+    if (p.pub || p.out) btn('查看', '打開 ' + p.name + ' 的作品', () => open(p)); btn('帳號', p.name + ' 的帳號', () => password(p));
     r.append(el('span', i >= 0 ? i + 1 : '', 'n'), who, el('div', d.title || '', 't'), s, acts); return r;
   }));
   if (!list.length) $('list').append(el('p', all.people.length ? '這一類目前沒有人。' : '還沒有帳號。按「新增帳號」貼上全班名單。', 'soft'));
@@ -38,17 +38,20 @@ $('o-close').onclick = () => $('d-one').close(); $('d-one').onclose = () => { cu
 
 /* 帳號 */
 const save = (name, b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-$('people').onclick = () => { $('n-err').textContent = $('n-msg').textContent = ''; $('n-csv').hidden = !made.length; $('d-new').showModal(); };
+$('people').onclick = () => { $('n-err').textContent = $('n-msg').textContent = ''; $('d-new').showModal(); };
 $('n-form').onsubmit = e => {
-  e.preventDefault(); $('n-err').textContent = ''; const have = new Set(all.people.map(p => p.acct)), rows = [], wrong = [];
-  $('n-list').value.split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => { const [a, ...n] = l.split(/[,，\t]/), acct = a.trim().toLowerCase(), name = n.join('').trim(); if (!/^[a-z0-9_-]{2,30}$/.test(acct) || !name || have.has(acct)) wrong.push(`第 ${i + 1} 行「${l}」${have.has(acct) ? '帳號重複' : '格式不對'}`); else { have.add(acct); rows.push([acct, name]); } });
+  e.preventDefault(); $('n-err').textContent = ''; const have = new Set(all.people.map(p => cleanName(p.name))), rows = [], wrong = [];
+  // 一行一位：姓名和電話（整支或後四碼都可以），中間用逗號、空格或 Tab 隔開
+  $('n-list').value.split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => { const m = l.match(/^(.+?)[\s,，、]+([\d\s()+-]{4,})$/), name = m ? m[1].trim() : '', tel = m ? m[2].replace(/\D/g, '') : '', key = cleanName(name), dup = have.has(key); if (!key || key.length > 40 || tel.length < 4 || dup) wrong.push(`第 ${i + 1} 行「${name || l}」${dup ? '姓名重複，請在其中一位後面加字區別' : '格式不對，電話至少要 4 個數字'}`); else { have.add(key); rows.push([name, tel.slice(-4)]); } });
   if (wrong.length) { $('n-err').textContent = wrong.join('；') + '。請修正後再按一次。'; return; } if (!rows.length) { $('n-err').textContent = '請先貼上名單。'; return; }
-  act($('n-go'), async () => { let k = 0; try { for (const [a, n] of rows) { $('n-msg').textContent = `建立中 ${++k} / ${rows.length}，請不要關閉`; made.push([a, n, await admin.create(a, n)]); $('n-list').value = rows.slice(k).map(r => r.join(',')).join('\n'); } $('n-msg').textContent = `完成，建立了 ${rows.length} 個帳號。請下載名單發給同學。`; } catch (x) { $('n-msg').textContent = `已建立 ${k - 1} 個，剩下的還留在名單裡，處理完可以再按一次。`; throw x; } finally { $('n-csv').hidden = !made.length; await load().catch(() => { }); } }, $('n-err'));
+  act($('n-go'), async () => { let k = 0; try { for (const [n, t] of rows) { $('n-msg').textContent = `建立中 ${k + 1} / ${rows.length}，請不要關閉`; await admin.create(n, t); $('n-list').value = rows.slice(++k).map(r => r.join(',')).join('\n'); } $('n-msg').textContent = `完成，建立了 ${rows.length} 個帳號。同學可以用姓名和電話後四碼登入了。`; } catch (x) { $('n-msg').textContent = `已建立 ${k} 個，停在「${rows[k][0]}」。剩下的還留在名單裡，處理完可以再按一次。`; throw x; } finally { await load().catch(() => { }); } }, $('n-err'));
 };
-$('n-csv').onclick = () => save('accounts.csv', new Blob(['\ufeff帳號,姓名,密碼\r\n' + made.map(r => r.map(v => /^[=+@-]/.test(v) ? "'" + v : v).map(v => '"' + v.replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv' }));
 $('n-close').onclick = () => $('d-new').close();
-let who = null; async function password(p) { who = p; $('w-h').textContent = p.name; $('w-acct').textContent = p.acct; $('w-pw').textContent = '讀取中…'; $('w-err').textContent = ''; $('d-pw').showModal(); try { $('w-pw').textContent = await admin.password(p.id) || '沒有紀錄'; } catch (e) { $('w-pw').textContent = ''; $('w-err').textContent = explain(e); } }
-$('w-new').onclick = () => act($('w-new'), async () => { $('w-pw').textContent = await admin.resetPassword(who); }, $('w-err')); $('w-close').onclick = () => $('d-pw').close();
+let who = null, sure = false; const calmDel = () => { sure = false; $('w-del').textContent = '刪除帳號'; };
+async function password(p) { who = p; calmDel(); $('w-h').textContent = p.name; $('w-pw').value = ''; $('w-err').textContent = ''; $('d-pw').showModal(); try { const v = await admin.password(p.id); if (who === p) $('w-pw').value = v; } catch (e) { $('w-err').textContent = explain(e); } }
+$('w-new').onclick = () => { const v = $('w-pw').value.trim(), p = who; if (!/^\d{4}$/.test(v)) { $('w-err').textContent = '請輸入 4 個數字。'; return; } act($('w-new'), async () => { await admin.setPassword(p, v); $('d-pw').close(); say(`${p.name} 的電話後四碼已更新。`); }, $('w-err')); };
+$('w-del').onclick = () => { const p = who; if (!sure) { sure = true; $('w-del').textContent = '確定刪除'; $('w-err').textContent = p.pub || p.out ? '帳號和作品會一起刪除，不能復原。' : '帳號刪除後不能復原。'; return; } act($('w-del'), async () => { await admin.remove(p); $('d-pw').close(); await load(); say(`已刪除 ${p.name} 的帳號。`); }, $('w-err')); };
+$('w-close').onclick = () => $('d-pw').close();
 
 /* 收件開關、匯出 */
 $('gate').onclick = () => act($('gate'), async () => { await admin.gate(!all.open); all.open = !all.open; draw(); say(all.open ? '開放收件中。' : '已截止，同學不能再送出或修改。'); }, $('note'));

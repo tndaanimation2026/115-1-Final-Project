@@ -54,16 +54,16 @@
   </form></div></dialog>
 <dialog id="d-new" aria-labelledby="n-h" style="width:min(560px,100vw - 24px)"><form id="n-form" novalidate>
   <h2 id="n-h">新增帳號</h2>
-  <label>名單，一行一位：帳號,姓名<textarea id="n-list" placeholder="a01,王小明&#10;a02,陳小華" spellcheck="false"></textarea></label>
-  <p class="soft">帳號用英文或數字，2 到 30 個字。密碼會自動產生，做完可以下載整份名單。網頁裡看得到姓名，帳號不會公開。</p>
+  <label>名單，一行一位：姓名,電話<textarea id="n-list" placeholder="王小明,0912345678&#10;陳小華,5678" spellcheck="false"></textarea></label>
+  <p class="soft">可以從 Excel 直接複製「姓名」和「電話」兩欄貼上。電話貼整支也可以，只會存後四碼，而且不會公開。</p>
   <p id="n-msg" role="status"></p><p class="err" id="n-err" role="alert"></p>
-  <div class="row"><button class="btn red" id="n-go" type="submit">建立帳號</button><button class="btn" id="n-csv" type="button" hidden>下載帳號密碼</button><button class="btn" id="n-close" type="button">關閉</button></div>
+  <div class="row"><button class="btn red" id="n-go" type="submit">建立帳號</button><button class="btn" id="n-close" type="button">關閉</button></div>
 </form></dialog>
-<dialog id="d-pw" aria-labelledby="w-h" style="width:min(420px,100vw - 24px)"><div class="stack"><h2 id="w-h"></h2><p>帳號　<b id="w-acct"></b></p><p>密碼　<b id="w-pw" style="font-family:ui-monospace,monospace"></b></p><p class="err" id="w-err" role="alert"></p><div class="row"><button class="btn" id="w-new" type="button">換一組新密碼</button><button class="btn" id="w-close" type="button">關閉</button></div></div></dialog>
+<dialog id="d-pw" aria-labelledby="w-h" style="width:min(420px,100vw - 24px)"><div class="stack"><h2 id="w-h"></h2><label>電話後四碼<input id="w-pw" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="err" id="w-err" role="alert"></p><div class="row"><button class="btn red" id="w-new" type="button">儲存</button><button class="btn" id="w-del" type="button">刪除帳號</button><button class="btn" id="w-close" type="button">關閉</button></div></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=2"></script>
+<script src="js/config.js?v=3"></script>
 <script src="js/art.js"></script>
 <script src="js/pages.js"></script>
-<script type="module" src="js/admin.js"></script>
+<script type="module" src="js/admin.js?v=3"></script>
 </body>
 </html>
