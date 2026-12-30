@@ -1,5 +1,5 @@
-import { ready, admin, explain } from './store.js?v=12';
-import { preview, fontsReady, shrink } from './shared.js?v=12';
+import { ready, admin, explain } from './store.js?v=13';
+import { preview, fontsReady, shrink } from './shared.js?v=13';
 const $ = id => document.getElementById(id), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
 let all = [], tab = 'pub', cur = null, img = null, busy = false;      // img = { blob, w, h, fresh }
 let queue = [], total = 0, added = 0;                                    // 這次選了、還沒處理完的圖
@@ -22,7 +22,7 @@ const move = (b, i, d) => act(b, async () => { const l = book(), [p] = l.splice(
 
 /* 編輯視窗：新上傳、修改、查看拿下的作品共用。cur = null 代表沒開，cur.file 代表新的圖 */
 const FIELDS = ['author', 'title', 'note', 'layout'], vals = () => Object.fromEntries(FIELDS.map(k => [k, $('o-' + k).value.trim()]));
-let timer = 0; const paint = () => { $('o-count').textContent = `${$('o-note').value.length} / 300 字，建議 200 字以內`; clearTimeout(timer); timer = setTimeout(async () => { await fontsReady; if (cur) preview($('L'), $('R'), vals(), img && img.blob); }, 150); };
+let timer = 0; const paint = () => { $('o-count').textContent = `${$('o-note').value.length} / 300 字，建議 200 字以內`; clearTimeout(timer); timer = setTimeout(async () => { const p = cur, d = vals(), draw = () => { if (cur && cur === p) preview($('L'), $('R'), vals(), img && img.blob); }; await fontsReady(d.author + d.title + d.note, draw); draw(); }, 150); };
 function show(p, d, head) {
   cur = p; img = null; const isNew = !!p.file, out = !!p.out; $('o-name').textContent = head; for (const k of FIELDS) { $('o-' + k).value = d[k] || (k === 'layout' ? 'page' : ''); $('o-' + k).disabled = out; }
   $('o-err').textContent = $('o-info').textContent = ''; $('o-file').value = ''; $('o-swap').hidden = $('o-skip').hidden = true; $('o-swap').hidden = isNew || out; $('o-skip').hidden = !isNew; $('o-down').hidden = !p.pub; $('o-del').hidden = !out; $('o-del').textContent = '刪除作品'; $('o-ok').disabled = false;

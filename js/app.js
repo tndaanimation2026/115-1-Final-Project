@@ -40,14 +40,13 @@
     const fixed = await fetch('works.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
     if (Array.isArray(fixed) && fixed.length) { const l = fixed.map(clean), path = Object.fromEntries(l.map(w => [w.id, w.image])); Pages.getBlob = id => fetch(path[id]).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }); return l; }
     if (!window.BOOK.firebase.apiKey) return [];
-    const store = await import('./store.js?v=12'), cache = new Map();
+    const store = await import('./store.js?v=13'), cache = new Map();
     Pages.getBlob = id => { if (!cache.has(id)) cache.set(id, store.publicImage(id).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
     return (await store.publicWorks()).map(clean);
   }
-  const FACES = ['500 40px "Noto Serif TC"', '900 40px "Noto Serif TC"', '600 40px "Cinzel"'];
-  async function fonts() { // 字型太慢就先開書，到齊後再重畫一次
-    let late = false; const all = Promise.all(FACES.map(k => document.fonts.load(k, Pages.words()))).then(() => { if (late && started) { Book.dress(); Book.refresh(); } }).catch(() => { });
-    await Promise.race([all, new Promise(r => setTimeout(() => { late = true; r(); }, 6000))]);
+  async function fonts() { // 字型太慢就先開書，到齊後等翻頁停下來再重畫一次
+    let late = false; const all = Fonts.ready(Pages.words()).then(async () => { if (!late) return; while (!started || (Book.state && Book.state.turn)) await Fonts.sleep(200); Pages.set(Pages.works); Book.dress(); Book.refresh(); });
+    await Promise.race([all, Fonts.sleep(8000).then(() => { late = true; })]);
   }
   (async () => {
     let list = []; try { list = await source(); } catch (e) { $('wait').lastChild.textContent = '作品讀不到，請檢查網路後重新整理'; return; }

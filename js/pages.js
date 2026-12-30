@@ -180,6 +180,6 @@ const Pages = (() => {
     if (n <= 0) side === 'L' ? endpaper(c) : titlePage(c); else if (n > N) side === 'L' ? endText(c) : endpaper(c, true); else isWide(works[n - 1]) ? widePage(c, works[n - 1], n, side, redraw) : side === 'L' ? artPage(c, works[n - 1], n, redraw) : textPage(c, works[n - 1], n);
     c.restore();
   }
-  const words = () => 'Little Red Riding Hood小紅帽故事書影視動畫期末展演TNDA很久以前，有人提著燈走進森林。這一次，故事由我們來說。熄還在目錄了謝你陪本書屬於是示範上傳第一件後會自動換掉走到外婆家人作品載入中0123456789' + works.map(w => w.title + w.author + w.note).join('');
+  const words = () => 'Little Red Riding Hood小紅帽故事書影視動畫期末展演TNDA很久以前，有人提著燈走進森林。這一次，故事由我們來說。熄還在目錄了謝你陪本書屬於是示範上傳第一件後會自動換掉走到外婆家人作品載入中公開0123456789' + works.map(w => w.title + w.author + w.note).join('');
   return { get big() { return big; }, set big(v) { big = v; spreads.clear(); }, W, H, draw, cover, serif: S, load, get getBlob() { return getBlob; }, set getBlob(f) { getBlob = f; }, words, isWide, spread, compose, cover2, flat: flat2, CROP, DEPTH, set: list => { spreads.clear(); works = list.length ? list : DEMO; }, get works() { return works; }, get demo() { return works === DEMO; } };
 })();
