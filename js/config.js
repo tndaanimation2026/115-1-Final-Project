@@ -7,6 +7,5 @@ window.BOOK = {
     projectId: 'final-project-cd79a',
     appId: '1:284992213668:web:750909c9af4061bf724c31'
   },
-  admins: ['tndaanimation@gmail.com'],
-  accountDomain: 'students.example.com'   // 同學帳號內部用的網域，不會寄信，不用改
+  admins: ['tndaanimation@gmail.com']
 };
