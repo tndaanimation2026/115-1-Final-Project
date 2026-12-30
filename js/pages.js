@@ -128,12 +128,12 @@ const Pages = (() => {
     }
     if (!plain) Art.flourish(c, W / 2, H - 140, .8, GREEN);
   }
-  function endpaper(c) { // 環襯：黑底暗紅錦緞
+  function endpaper(c, right) { // 環襯：黑底暗紅錦緞
     c.fillStyle = '#12080b'; c.fillRect(0, 0, W, H); Art.damask(c, W, H, '#3d0d17', 1.25);
     const o = c.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .8); o.addColorStop(0, 'rgba(0,0,0,0)'); o.addColorStop(1, 'rgba(0,0,0,.8)'); c.fillStyle = o; c.fillRect(0, 0, W, H);
     c.strokeStyle = GOLD; c.lineWidth = 4; c.strokeRect(60, 60, W - 120, H - 120); Art.four(c, W, H, 74, .8, GOLD); Art.logo(c, W / 2, H / 2 - 40, 230, GOLD);
     c.textAlign = 'center'; c.fillStyle = GOLD; c.font = L(48); c.fillText('TNDA 影視動畫', W / 2, H / 2 + 150);
-    const g = c.createLinearGradient(W, 0, W - 170, 0); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const g = right ? c.createLinearGradient(0, 0, 170, 0) : c.createLinearGradient(W, 0, W - 170, 0); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   function titlePage(c) {
     sheet(c); corners(c); c.textAlign = 'center'; c.fillStyle = RED; c.font = L(108); c.fillText('Little Red', W / 2, 252); c.fillText('Riding Hood', W / 2, 368);
@@ -143,7 +143,7 @@ const Pages = (() => {
     if (works[0] && works[0].demo != null) { c.font = f(30); c.fillStyle = INK; c.fillText('示範頁，作品公開後會自動換掉', W / 2, 1288); }
   }
   function endText(c) {
-    sheet(c); corners(c); c.textAlign = 'center';
+    sheet(c, true); corners(c); c.textAlign = 'center';
     const names = [...new Set(works.filter(w => w.demo == null).map(w => w.author))];
     if (names.length) { c.fillStyle = GREEN; c.font = S(38); c.fillText('說故事的人', W / 2, 340); c.fillStyle = INK; let px = big ? 46 : 38, L; do { px -= 2; c.font = f(px); L = wrap(c, names.join('　'), W - 320); } while (L.length * px * 1.7 > 700 && px > 22); L.forEach((l, i) => c.fillText(l.trim(), W / 2, 425 + i * px * 1.7)); }
     else Art.medal(c, W / 2, H / 2 - 30, 190, RED, PAPER); Art.flourish(c, W / 2, H - 170, .9, GREEN);
@@ -177,7 +177,7 @@ const Pages = (() => {
   }
   function draw(cv, side, n, redraw) {
     const c = cv.getContext('2d'), N = works.length; c.save(); c.clearRect(0, 0, W, H);
-    if (n <= 0) side === 'L' ? endpaper(c) : titlePage(c); else if (n > N) side === 'L' ? endpaper(c) : endText(c); else isWide(works[n - 1]) ? widePage(c, works[n - 1], n, side, redraw) : side === 'L' ? artPage(c, works[n - 1], n, redraw) : textPage(c, works[n - 1], n);
+    if (n <= 0) side === 'L' ? endpaper(c) : titlePage(c); else if (n > N) side === 'L' ? endText(c) : endpaper(c, true); else isWide(works[n - 1]) ? widePage(c, works[n - 1], n, side, redraw) : side === 'L' ? artPage(c, works[n - 1], n, redraw) : textPage(c, works[n - 1], n);
     c.restore();
   }
   const words = () => 'Little Red Riding Hood小紅帽故事書影視動畫期末展演TNDA很久以前，有人提著燈走進森林。這一次，故事由我們來說。熄還在目錄了謝你陪本書屬於是示範上傳第一件後會自動換掉走到外婆家人作品載入中0123456789' + works.map(w => w.title + w.author + w.note).join('');
