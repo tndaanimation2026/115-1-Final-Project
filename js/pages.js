@@ -142,12 +142,6 @@ const Pages = (() => {
     c.fillStyle = INK; c.font = L(36); c.fillText('115-1 影視動畫　期末展演', W / 2, 1176); Art.flourish(c, W / 2, 1225, .8, GREEN);
     if (works[0] && works[0].demo != null) { c.font = f(30); c.fillStyle = INK; c.fillText('示範頁，作品公開後會自動換掉', W / 2, 1288); }
   }
-  function endArt(c) {
-    sheet(c, true); const r = Art.rng(4); c.save(); c.beginPath(); c.rect(56, 56, W - 112, H - 112); c.clip(); const w = W - 168, h = H - 210, bw = W - 112, bh = H - 112, z = Math.max(bw / w, bh / h); c.translate(56 + (bw - w * z) / 2, 56 + bh - h * z); c.scale(z, z);
-    Art.sky(c, w, h, '#120307', '#7a1a1c'); c.fillStyle = '#c8452f'; Art.dot(c, 520, 400, 190); Art.paper(c, 18, () => { for (let i = 0; i < 9; i++) Art.tree(c, i * 130, 840, 880, 24, '#350810', r); Art.hill(c, w, h, 820, 26, 1, '#350810'); });
-    Art.paper(c, 22, () => { Art.hill(c, w, h, 950, 24, 3, '#0a0305'); Art.house(c, 800, 975, 2.6); Art.wolf(c, 330, 1000, 2.6, 1, '#0a0305', '#ffb53d'); }); Art.paper(c, 16, () => Art.girl(c, 560, 1090, 2.6)); for (let i = 0; i < 40; i++) Art.sprig(c, r() * w, h + 12, 50 + r() * 90, -1.57 + (r() - .5) * .8, '#040102', 5);
-    c.restore();
-  }
   function endText(c) {
     sheet(c); corners(c); c.textAlign = 'center';
     const names = [...new Set(works.filter(w => w.demo == null).map(w => w.author))];
@@ -183,7 +177,7 @@ const Pages = (() => {
   }
   function draw(cv, side, n, redraw) {
     const c = cv.getContext('2d'), N = works.length; c.save(); c.clearRect(0, 0, W, H);
-    if (n <= 0) side === 'L' ? endpaper(c) : titlePage(c); else if (n > N) side === 'L' ? endArt(c) : endText(c); else isWide(works[n - 1]) ? widePage(c, works[n - 1], n, side, redraw) : side === 'L' ? artPage(c, works[n - 1], n, redraw) : textPage(c, works[n - 1], n);
+    if (n <= 0) side === 'L' ? endpaper(c) : titlePage(c); else if (n > N) side === 'L' ? endpaper(c) : endText(c); else isWide(works[n - 1]) ? widePage(c, works[n - 1], n, side, redraw) : side === 'L' ? artPage(c, works[n - 1], n, redraw) : textPage(c, works[n - 1], n);
     c.restore();
   }
   const words = () => 'Little Red Riding Hood小紅帽故事書影視動畫期末展演TNDA很久以前，有人提著燈走進森林。這一次，故事由我們來說。熄還在目錄了謝你陪本書屬於是示範上傳第一件後會自動換掉走到外婆家人作品載入中0123456789' + works.map(w => w.title + w.author + w.note).join('');
