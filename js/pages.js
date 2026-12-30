@@ -145,8 +145,14 @@ const Pages = (() => {
   function endText(c) {
     sheet(c, true); corners(c); c.textAlign = 'center';
     const names = [...new Set(works.filter(w => w.demo == null).map(w => w.author))];
-    if (names.length) { c.fillStyle = GREEN; c.font = S(38); c.fillText('說故事的人', W / 2, 340); c.fillStyle = INK; let px = big ? 46 : 38, L; do { px -= 2; c.font = f(px); L = wrap(c, names.join('　'), W - 320); } while (L.length * px * 1.7 > 700 && px > 22); L.forEach((l, i) => c.fillText(l.trim(), W / 2, 425 + i * px * 1.7)); }
-    else Art.medal(c, W / 2, H / 2 - 30, 190, RED, PAPER); Art.flourish(c, W / 2, H - 170, .9, GREEN);
+    const head = (t, y) => { c.fillStyle = GREEN; c.font = S(38); c.fillText(t, W / 2, y); c.fillStyle = INK; };
+    const T = (window.BOOK || {}).teachers, has = T && T.names.length; let y = 300, px = big ? 46 : 38, L = [];
+    if (names.length) do { px -= 2; c.font = f(px); L = wrap(c, names.join('　'), W - 320); } while (L.length * px * 1.7 > (has ? 520 : 700) && px > 22);
+    const rows = l => { c.font = f(px); l.forEach((t, i) => c.fillText(t.trim(), W / 2, y + 85 + i * px * 1.7)); y += 85 + (l.length - 1) * px * 1.7 + 130; };
+    if (has) { head(T.title, y); rows([T.names.join('　')]); }
+    if (names.length) { head('說故事的人', y); rows(L); }
+    if (!has && !names.length) Art.medal(c, W / 2, H / 2 - 30, 190, RED, PAPER);
+    Art.flourish(c, W / 2, H - 170, .9, GREEN);
   }
   // 封面分成三層：布面顏色、金屬與粗糙度、壓凹。金箔會隨角度反光。
   function cover(back) {     // back：封底，邊框左右相反（書脊在右），中央只留標誌
@@ -180,6 +186,6 @@ const Pages = (() => {
     if (n <= 0) side === 'L' ? endpaper(c) : titlePage(c); else if (n > N) side === 'L' ? endText(c) : endpaper(c, true); else isWide(works[n - 1]) ? widePage(c, works[n - 1], n, side, redraw) : side === 'L' ? artPage(c, works[n - 1], n, redraw) : textPage(c, works[n - 1], n);
     c.restore();
   }
-  const words = () => 'Little Red Riding Hood小紅帽故事書影視動畫期末展演TNDA很久以前，有人提著燈走進森林。這一次，故事由我們來說。熄還在目錄了謝你陪本書屬於是示範上傳第一件後會自動換掉走到外婆家人作品載入中公開0123456789' + works.map(w => w.title + w.author + w.note).join('');
+  const words = () => JSON.stringify((window.BOOK || {}).teachers || '') + 'Little Red Riding Hood小紅帽故事書影視動畫期末展演TNDA很久以前，有人提著燈走進森林。這一次，故事由我們來說。熄還在目錄了謝你陪本書屬於是示範上傳第一件後會自動換掉走到外婆家人作品載入中公開0123456789' + works.map(w => w.title + w.author + w.note).join('');
   return { get big() { return big; }, set big(v) { big = v; spreads.clear(); }, W, H, draw, cover, serif: S, load, get getBlob() { return getBlob; }, set getBlob(f) { getBlob = f; }, words, isWide, spread, compose, cover2, flat: flat2, CROP, DEPTH, set: list => { spreads.clear(); works = list.length ? list : DEMO; }, get works() { return works; }, get demo() { return works === DEMO; } };
 })();
