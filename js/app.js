@@ -38,30 +38,42 @@
   /* 放大看 */
   let shown = '';
   $('b-zoom').onclick = async () => {
-    const w = Pages.works[Book.pos - 1]; if (!w) return; const box = $('v-art'); box.replaceChildren(); $('v-title').textContent = w.title; $('v-by').textContent = w.author; $('v-note').textContent = w.note; $('d-view').showModal();
+    const w = Pages.works[Book.pos - 1]; if (!w) return; const box = $('v-art'); box.replaceChildren(); $('v-title').textContent = w.title; $('v-by').textContent = w.author; $('v-note').textContent = w.note; $('d-view').showModal(); reset(); $('v-pct').textContent = '100%'; $('v-out').disabled = true; $('v-in').disabled = false;
     if (w.demo != null) { if (Pages.isWide(w)) return box.replaceChildren(Pages.flat(w)); const m = Art.canvas(1040, 1200); m.getContext('2d').drawImage(Pages.load(w).el, 0, 0); return box.replaceChildren(m); }
     try { const u = URL.createObjectURL(await Pages.getBlob(w.asset)), m = new Image(); m.src = shown = u; m.alt = w.title + '，' + w.author; box.replaceChildren(m); } catch (e) { box.textContent = '圖片暫時打不開，請檢查網路後再試。'; }
   };
-  /* 放大鏡：滑鼠移到畫上就跟著走，滾輪調倍率；手機按住畫面，鏡片出現在手指上方 */
-  const lens = $('v-lens'), art = $('v-art'); let power = 2.5, last = null;
-  const glass = e => {
-    const im = e.target; if (!im || im.tagName !== 'IMG' || !im.naturalWidth) return; last = e; const b = im.getBoundingClientRect(), D = Math.round(Math.min(e.pointerType === 'touch' ? 190 : 250, innerWidth * .5, innerHeight * .5)), R = D / 2;
-    const x = Math.max(0, Math.min(b.width, e.clientX - b.left)), y = Math.max(0, Math.min(b.height, e.clientY - b.top)); let cx = e.clientX, cy = e.clientY;
-    if (e.pointerType === 'touch') { cy -= R + 46; if (cy < R + 6) { cy = R + 6; cx += (cx < innerWidth / 2 ? 1 : -1) * (R + 46); } cx = Math.max(R + 6, Math.min(innerWidth - R - 6, cx)); }
-    lens.style.setProperty('--d', D + 'px'); if (lens.dataset.src !== im.src) { lens.dataset.src = im.src; lens.style.backgroundImage = `url("${im.src}")`; }
-    lens.style.backgroundOrigin = 'border-box'; lens.style.backgroundSize = `${b.width * power}px ${b.height * power}px`; lens.style.backgroundPosition = `${R - x * power}px ${R - y * power}px`; lens.style.transform = `translate(${cx - R}px,${cy - R}px)`; lens.hidden = false;
-  }, noGlass = () => { lens.hidden = true; last = null; };
-  art.onpointermove = e => { if (e.pointerType === 'mouse' || last) glass(e); }; art.onpointerdown = glass; art.onpointerup = art.onpointercancel = e => { if (e.pointerType !== 'mouse') noGlass(); };
-  art.addEventListener('pointerout', e => { if (e.pointerType === 'mouse') noGlass(); }); art.oncontextmenu = e => { if (last && last.pointerType === 'touch') e.preventDefault(); };
-  art.addEventListener('wheel', e => { if (!last || e.ctrlKey) return; e.preventDefault(); power = Math.max(1.5, Math.min(6, power * Math.exp(-Math.sign(e.deltaY) * Math.min(100, Math.abs(e.deltaY)) * .0018))); glass(last); }, { passive: false });
-  $('d-view').onclose = () => { noGlass(); lens.style.backgroundImage = ''; delete lens.dataset.src; $('v-art').replaceChildren(); URL.revokeObjectURL(shown); }; $('v-close').onclick = () => $('d-view').close(); $('d-view').onclick = e => { if (e.target.id === 'd-view') e.target.close(); };
+  /* 整張圖放大：滾輪、兩指、點一下、＋ − 按鈕；放大後拖曳移動。z 倍率，x y 位移（以畫面中央為準） */
+  const art = $('v-art'), MAX = 6, fingers = new Map(); let z = 1, x = 0, y = 0, moved = false, pressed = null;
+  const pic = () => art.firstElementChild, at = e => { const b = art.getBoundingClientRect(); return [e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2]; };
+  function place(ease) {
+    const m = pic(); if (!m) return; const mx = Math.max(0, (m.offsetWidth * z - art.clientWidth) / 2), my = Math.max(0, (m.offsetHeight * z - art.clientHeight) / 2); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+    art.classList.toggle('ease', !!ease); art.classList.toggle('big', z > 1); m.style.transform = z > 1 ? `translate(${x}px,${y}px) scale(${z})` : ''; $('v-pct').textContent = Math.round(z * 100) + '%'; $('v-out').disabled = z <= 1; $('v-in').disabled = z >= MAX;
+  }
+  function zoom(to, [px, py] = [0, 0], ease) { to = Math.max(1, Math.min(MAX, to)); if (to < 1.02) to = 1; const k = to / z; x = px - (px - x) * k; y = py - (py - y) * k; z = to; place(ease); } // 游標下的那一點不動
+  const reset = () => { z = 1; x = y = 0; fingers.clear(); art.classList.remove('drag'); place(); };
+  art.onpointerdown = e => { if (e.button) return; if (!fingers.size) { moved = false; pressed = e.target; } else moved = true; fingers.set(e.pointerId, at(e)); art.setPointerCapture(e.pointerId); e.preventDefault(); };
+  art.onpointermove = e => {
+    const a = fingers.get(e.pointerId); if (!a) return; const b = at(e), other = [...fingers].find(([id]) => id !== e.pointerId);
+    if (other) { const o = other[1], d0 = Math.hypot(a[0] - o[0], a[1] - o[1]), d1 = Math.hypot(b[0] - o[0], b[1] - o[1]); x += (b[0] - a[0]) / 2; y += (b[1] - a[1]) / 2; zoom(z * d1 / Math.max(1, d0), [(b[0] + o[0]) / 2, (b[1] + o[1]) / 2]); }
+    else { if (!moved && Math.hypot(b[0] - a[0], b[1] - a[1]) < 5) return; moved = true; if (z > 1) { art.classList.add('drag'); x += b[0] - a[0]; y += b[1] - a[1]; place(); } }
+    fingers.set(e.pointerId, b);
+  };
+  art.onpointerup = art.onpointercancel = e => {
+    if (!fingers.delete(e.pointerId) || fingers.size) return; art.classList.remove('drag'); if (moved || e.type === 'pointercancel') return;
+    if (pressed !== art) z > 1 ? zoom(1, [0, 0], true) : zoom(2.5, at(e), true); else if (z === 1) $('d-view').close();   // 點旁邊的黑色空白處：退出
+  };
+  art.addEventListener('wheel', e => { e.preventDefault(); if (pic()) zoom(z * Math.exp(-(e.deltaMode ? e.deltaY * 30 : e.deltaY) * (e.ctrlKey ? .01 : .0018)), at(e)); }, { passive: false });
+  $('v-in').onclick = () => zoom(z * 1.5, [0, 0], true); $('v-out').onclick = () => zoom(z / 1.5, [0, 0], true); $('v-pct').onclick = () => zoom(1, [0, 0], true);
+  $('d-view').addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoom(z * 1.5, [0, 0], true); else if (e.key === '-') zoom(z / 1.5, [0, 0], true); else if (e.key === '0') zoom(1, [0, 0], true); });
+  addEventListener('resize', () => { if ($('d-view').open) place(); });
+  $('d-view').onclose = () => { reset(); $('v-art').replaceChildren(); URL.revokeObjectURL(shown); }; $('v-close').onclick = () => $('d-view').close(); $('d-view').onclick = e => { if (e.target.id === 'd-view') e.target.close(); };
 
   /* 作品來源：works.json 有內容就用它（展出版，不需要資料庫）；沒有就讀 Firebase；都沒有就顯示示範頁 */
   async function source() {
     const fixed = await fetch('works.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
     if (Array.isArray(fixed) && fixed.length) { const l = fixed.map(clean), path = Object.fromEntries(l.map(w => [w.id, w.image])); Pages.getBlob = id => fetch(path[id]).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }); return l; }
     if (!window.BOOK.firebase.apiKey) return [];
-    const store = await import('./store.js?v=17'), cache = new Map();
+    const store = await import('./store.js?v=18'), cache = new Map();
     Pages.getBlob = id => { if (!cache.has(id)) cache.set(id, store.publicImage(id).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
     return (await store.publicWorks()).map(clean);
   }

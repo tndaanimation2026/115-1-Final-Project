@@ -104,19 +104,20 @@ dialog::backdrop{background:rgba(0,0,0,.78)}
 dialog h2{margin:0;font:400 20px/1.35 var(--display);letter-spacing:.04em;overflow-wrap:anywhere}
 #d-view{width:100vw;height:100dvh;max-width:none;max-height:none;background:#000}
 #d-view[open]{display:flex;justify-content:center;align-items:center;gap:44px;padding:28px clamp(16px,3vw,48px)}
-#v-art{flex:0 1 auto;display:grid;place-items:center}
-#v-art>*{display:block;max-width:calc(100vw - 440px);max-height:calc(100dvh - 80px);width:auto;height:auto}
+#v-art{flex:1 1 0;align-self:stretch;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#v-art>*{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;cursor:zoom-in;-webkit-touch-callout:none}
+#v-art.big>*{cursor:grab}#v-art.big.drag>*{cursor:grabbing}#v-art.ease>*{transition:transform .28s var(--ease)}
+#v-size{display:flex;align-items:center;gap:8px;margin-top:12px}
+#v-size .btn{min-width:44px;padding:0;font-size:18px;letter-spacing:0}#v-size #v-pct{min-width:76px;font-size:13px;font-variant-numeric:tabular-nums}
 #v-info{flex:0 0 290px;max-height:100%;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:12px}
 #v-info p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 #v-by{font-size:12px;letter-spacing:.14em;color:var(--muted)}
 #v-note{font-weight:300;font-size:15px;line-height:1.9;color:rgba(255,255,255,.88)}
-#v-close{margin-top:12px;align-self:flex-start}
+#v-close{align-self:flex-start}
 #v-esc,#v-tip{margin:0;font-size:12px;letter-spacing:.08em;color:#cda55a}
 #v-tip .t{display:none}
 @media(hover:none){#v-esc,#v-tip .m{display:none}#v-tip .t{display:inline}}
-#v-art img{cursor:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#v-lens{position:fixed;left:0;top:0;width:var(--d);height:var(--d);border-radius:50%;pointer-events:none;background:#000 no-repeat;border:2px solid #cda55a;box-shadow:0 0 0 5px rgba(0,0,0,.45),0 14px 40px rgba(0,0,0,.6),inset 0 0 26px rgba(0,0,0,.28)}
-@media(max-width:820px){#d-view[open]{flex-direction:column;gap:18px;padding:16px}#v-art>*{max-width:100%;max-height:58dvh}#v-info{flex:0 1 auto;width:100%}}
+@media(max-width:820px){#d-view[open]{flex-direction:column;gap:18px;padding:16px}#v-art{width:100%}#v-info{flex:0 1 auto;width:100%;max-height:42dvh}}
 #d-list{width:min(520px,100vw - 24px);height:min(680px,100dvh - 24px);max-height:none;border:1px solid var(--line);border-radius:4px;padding:26px}
 #d-list[open]{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
 #d-list ol{flex:1;width:100%;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:0;outline:none}
@@ -133,21 +134,21 @@ dialog h2{margin:0;font:400 20px/1.35 var(--display);letter-spacing:.04em;overfl
 </style>
 <dialog id="d-view" aria-labelledby="v-title">
   <div id="v-art"></div>
-  <div id="v-lens" aria-hidden="true" hidden></div>
   <div id="v-info">
     <h2 id="v-title"></h2><p id="v-by"></p><p id="v-note"></p>
+    <div id="v-size" role="group" aria-label="圖片大小"><button class="btn" id="v-out" type="button" aria-label="縮小">−</button><button class="btn" id="v-pct" type="button" aria-label="回到原本大小">100%</button><button class="btn" id="v-in" type="button" aria-label="放大">＋</button></div>
     <button class="btn" id="v-close" type="button">關閉</button>
-    <p id="v-tip"><span class="m">滑鼠移到畫上可以放大，滾輪調整倍率</span><span class="t">手指按住畫面可以放大</span></p>
+    <p id="v-tip"><span class="m">滾輪或點一下放大，拖曳可以移動</span><span class="t">兩指撥開或點一下放大，拖曳可以移動</span></p>
     <p id="v-esc">按 ESC 可以退出</p>
   </div>
 </dialog>
 <dialog id="d-list" aria-labelledby="l-h"><h2 id="l-h">目錄</h2><input id="l-find" type="search" placeholder="搜尋姓名或作品名稱" aria-label="搜尋姓名或作品名稱" autocomplete="off" spellcheck="false" enterkeyhint="go"><p id="l-none" role="status" hidden></p><ol id="l-items" tabindex="-1"></ol><button class="btn" id="l-close" type="button">關閉</button></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/art.js?v=17"></script>
-<script src="js/config.js?v=17"></script>
-<script src="js/fonts.js?v=17"></script>
-<script src="js/pages.js?v=17"></script>
-<script src="js/book.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
+<script src="js/art.js?v=18"></script>
+<script src="js/config.js?v=18"></script>
+<script src="js/fonts.js?v=18"></script>
+<script src="js/pages.js?v=18"></script>
+<script src="js/book.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>
