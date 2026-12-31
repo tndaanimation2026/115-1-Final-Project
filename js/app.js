@@ -42,14 +42,26 @@
     if (w.demo != null) { if (Pages.isWide(w)) return box.replaceChildren(Pages.flat(w)); const m = Art.canvas(1040, 1200); m.getContext('2d').drawImage(Pages.load(w).el, 0, 0); return box.replaceChildren(m); }
     try { const u = URL.createObjectURL(await Pages.getBlob(w.asset)), m = new Image(); m.src = shown = u; m.alt = w.title + '，' + w.author; box.replaceChildren(m); } catch (e) { box.textContent = '圖片暫時打不開，請檢查網路後再試。'; }
   };
-  $('d-view').onclose = () => { $('v-art').replaceChildren(); URL.revokeObjectURL(shown); }; $('v-close').onclick = () => $('d-view').close(); $('d-view').onclick = e => { if (e.target.id === 'd-view') e.target.close(); };
+  /* 放大鏡：滑鼠移到畫上就跟著走，滾輪調倍率；手機按住畫面，鏡片出現在手指上方 */
+  const lens = $('v-lens'), art = $('v-art'); let power = 2.5, last = null;
+  const glass = e => {
+    const im = e.target; if (!im || im.tagName !== 'IMG' || !im.naturalWidth) return; last = e; const b = im.getBoundingClientRect(), D = Math.round(Math.min(e.pointerType === 'touch' ? 190 : 250, innerWidth * .5, innerHeight * .5)), R = D / 2;
+    const x = Math.max(0, Math.min(b.width, e.clientX - b.left)), y = Math.max(0, Math.min(b.height, e.clientY - b.top)); let cx = e.clientX, cy = e.clientY;
+    if (e.pointerType === 'touch') { cy -= R + 46; if (cy < R + 6) { cy = R + 6; cx += (cx < innerWidth / 2 ? 1 : -1) * (R + 46); } cx = Math.max(R + 6, Math.min(innerWidth - R - 6, cx)); }
+    lens.style.setProperty('--d', D + 'px'); if (lens.dataset.src !== im.src) { lens.dataset.src = im.src; lens.style.backgroundImage = `url("${im.src}")`; }
+    lens.style.backgroundOrigin = 'border-box'; lens.style.backgroundSize = `${b.width * power}px ${b.height * power}px`; lens.style.backgroundPosition = `${R - x * power}px ${R - y * power}px`; lens.style.transform = `translate(${cx - R}px,${cy - R}px)`; lens.hidden = false;
+  }, noGlass = () => { lens.hidden = true; last = null; };
+  art.onpointermove = e => { if (e.pointerType === 'mouse' || last) glass(e); }; art.onpointerdown = glass; art.onpointerup = art.onpointercancel = e => { if (e.pointerType !== 'mouse') noGlass(); };
+  art.addEventListener('pointerout', e => { if (e.pointerType === 'mouse') noGlass(); }); art.oncontextmenu = e => { if (last && last.pointerType === 'touch') e.preventDefault(); };
+  art.addEventListener('wheel', e => { if (!last || e.ctrlKey) return; e.preventDefault(); power = Math.max(1.5, Math.min(6, power * Math.exp(-Math.sign(e.deltaY) * Math.min(100, Math.abs(e.deltaY)) * .0018))); glass(last); }, { passive: false });
+  $('d-view').onclose = () => { noGlass(); lens.style.backgroundImage = ''; delete lens.dataset.src; $('v-art').replaceChildren(); URL.revokeObjectURL(shown); }; $('v-close').onclick = () => $('d-view').close(); $('d-view').onclick = e => { if (e.target.id === 'd-view') e.target.close(); };
 
   /* 作品來源：works.json 有內容就用它（展出版，不需要資料庫）；沒有就讀 Firebase；都沒有就顯示示範頁 */
   async function source() {
     const fixed = await fetch('works.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
     if (Array.isArray(fixed) && fixed.length) { const l = fixed.map(clean), path = Object.fromEntries(l.map(w => [w.id, w.image])); Pages.getBlob = id => fetch(path[id]).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }); return l; }
     if (!window.BOOK.firebase.apiKey) return [];
-    const store = await import('./store.js?v=16'), cache = new Map();
+    const store = await import('./store.js?v=17'), cache = new Map();
     Pages.getBlob = id => { if (!cache.has(id)) cache.set(id, store.publicImage(id).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
     return (await store.publicWorks()).map(clean);
   }
