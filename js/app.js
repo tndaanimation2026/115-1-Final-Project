@@ -22,8 +22,17 @@
   /* 目錄 */
   $('b-index').onclick = () => {
     $('l-items').replaceChildren(...Pages.works.map((w, i) => { const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('b'), s = document.createElement('span'); t.textContent = w.title; s.textContent = w.author; b.append(t, s); if (i + 1 === Book.pos) b.setAttribute('aria-current', 'page'); b.onclick = () => { $('d-list').close(); Book.go(i + 1); }; li.append(b); return li; }));
-    $('d-list').showModal();
+    $('l-find').value = ''; find(); $('d-list').showModal(); $('l-items').scrollTop = 0;
+    if (matchMedia('(hover: none)').matches) $('l-items').focus(); else $('l-find').focus();   // 手機不要一打開就跳出鍵盤
   };
+  const plain = t => t.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  function find() { // 用空格隔開的每個詞，都要出現在姓名或作品名稱裡
+    const q = $('l-find').value.normalize('NFKC').split(/\s+/).map(plain).filter(Boolean), li = [...$('l-items').children]; let n = 0;
+    li.forEach((e, i) => { const w = Pages.works[i], hit = q.every(k => plain(w.author).includes(k) || plain(w.title).includes(k)) || plain(w.author + w.title).includes(q.join('')); e.hidden = !hit; n += hit; });
+    $('l-none').hidden = n > 0; $('l-none').textContent = n ? '' : '找不到，換個字試試看。';
+  }
+  $('l-find').oninput = () => { find(); $('l-items').scrollTop = 0; };
+  $('l-find').onkeydown = e => { if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !$('l-find').value.trim()) return; e.preventDefault(); const f = $('l-items').querySelector('li:not([hidden]) button'); if (f) f.click(); };
   $('l-close').onclick = () => $('d-list').close();
 
   /* 放大看 */
@@ -40,7 +49,7 @@
     const fixed = await fetch('works.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
     if (Array.isArray(fixed) && fixed.length) { const l = fixed.map(clean), path = Object.fromEntries(l.map(w => [w.id, w.image])); Pages.getBlob = id => fetch(path[id]).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }); return l; }
     if (!window.BOOK.firebase.apiKey) return [];
-    const store = await import('./store.js?v=14'), cache = new Map();
+    const store = await import('./store.js?v=15'), cache = new Map();
     Pages.getBlob = id => { if (!cache.has(id)) cache.set(id, store.publicImage(id).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
     return (await store.publicWorks()).map(clean);
   }

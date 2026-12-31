@@ -1,5 +1,5 @@
-import { ready, admin, explain } from './store.js?v=14';
-import { preview, fontsReady, shrink } from './shared.js?v=14';
+import { ready, admin, explain } from './store.js?v=15';
+import { preview, fontsReady, shrink } from './shared.js?v=15';
 const $ = id => document.getElementById(id), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
 let all = [], tab = 'pub', cur = null, img = null, busy = false;      // img = { blob, w, h, fresh }
 let queue = [], total = 0, added = 0;                                    // 這次選了、還沒處理完的圖
